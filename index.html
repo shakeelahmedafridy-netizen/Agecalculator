@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Professional Age Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-dark:    #020b18;
+      --bg-card:    rgba(14,42,71,0.55);
+      --border:     rgba(56,139,253,0.18);
+      --accent1:    #1d6af5;
+      --accent2:    #38bdf8;
+      --accent3:    #0ea5e9;
+      --text:       #e8f4fd;
+      --muted:      #7eb8d8;
+      --glow:       rgba(29,106,245,0.40);
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      padding: 24px 16px;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 15% 10%, rgba(29,106,245,0.22) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 85% 90%, rgba(56,189,248,0.16) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 40% at 55% 45%, rgba(14,165,233,0.10) 0%, transparent 50%),
+        linear-gradient(180deg, #020b18 0%, #040f22 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Floating particles */
+    .particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.15;
+      animation: float linear infinite;
+    }
+
+    @keyframes float {
+      0%   { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+      10%  { opacity: 0.15; }
+      90%  { opacity: 0.15; }
+      100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* ── Card ── */
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 40px 36px;
+      box-shadow: 0 0 60px var(--glow), 0 25px 60px rgba(0,0,0,0.5);
+    }
+
+    /* ── Header ── */
+    .header { text-align: center; margin-bottom: 36px; }
+    .icon-wrap {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 72px; height: 72px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #1d6af5, #38bdf8);
+      font-size: 34px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 30px rgba(29,106,245,0.5);
+      animation: pulse-icon 3s ease-in-out infinite;
+    }
+    @keyframes pulse-icon {
+      0%,100% { box-shadow: 0 8px 30px rgba(29,106,245,0.5); transform: scale(1); }
+      50%      { box-shadow: 0 8px 45px rgba(56,189,248,0.75); transform: scale(1.05); }
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #93c5fd, #38bdf8, #7dd3fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+    .subtitle { color: var(--muted); font-size: 14px; font-weight: 400; }
+
+    /* ── Mode selector ── */
+    .mode-label { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .tab {
+      padding: 11px 8px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .tab .tab-icon { font-size: 20px; }
+    .tab:hover { border-color: var(--accent2); color: #93c5fd; background: rgba(29,106,245,0.12); }
+    .tab.active {
+      border-color: var(--accent2);
+      background: linear-gradient(135deg, rgba(29,106,245,0.30), rgba(56,189,248,0.18));
+      color: #bae6fd;
+      box-shadow: 0 0 20px rgba(29,106,245,0.30);
+    }
+
+    /* ── Date input ── */
+    .field-label { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 8px; }
+    .date-input-wrap { position: relative; margin-bottom: 24px; }
+    .date-input-wrap input[type="date"] {
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-size: 17px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+      cursor: pointer;
+      color-scheme: dark;
+    }
+    .date-input-wrap input[type="date"]:focus {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 3px rgba(29,106,245,0.28);
+    }
+
+    /* ── Calculate button ── */
+    .calc-btn {
+      width: 100%;
+      padding: 17px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #1d6af5, #0ea5e9);
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 28px rgba(29,106,245,0.50);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .calc-btn:hover {
+      background: linear-gradient(135deg, #1558d6, #38bdf8);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 36px rgba(29,106,245,0.65);
+    }
+    .calc-btn:active { transform: translateY(0); }
+
+    /* ── Result area ── */
+    .result-area {
+      margin-top: 32px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      pointer-events: none;
+    }
+    .result-area.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    /* Simple mode: 3-box grid */
+    .simple-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .simple-box {
+      border-radius: 18px;
+      padding: 22px 10px;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      position: relative;
+      overflow: hidden;
+    }
+    .simple-box::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      left: -40%;
+      width: 180%;
+      height: 180%;
+      background: radial-gradient(circle, var(--box-glow) 0%, transparent 70%);
+      opacity: 0.25;
+    }
+    .simple-box.years  { --box-glow: #1d6af5; }
+    .simple-box.months { --box-glow: #38bdf8; }
+    .simple-box.days   { --box-glow: #0ea5e9; }
+
+    .box-value {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+      animation: countUp 0.6s ease;
+    }
+    .simple-box.years  .box-value { color: #93c5fd; }
+    .simple-box.months .box-value { color: #7dd3fc; }
+    .simple-box.days   .box-value { color: #bae6fd; }
+
+    .box-label { font-size: 13px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* Single big result (months-only / days-only) */
+    .single-result {
+      border-radius: 22px;
+      padding: 36px 24px;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      position: relative;
+      overflow: hidden;
+    }
+    .single-result::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, var(--sr-glow) 0%, transparent 65%);
+      opacity: 0.2;
+    }
+    .single-result.mode-months { --sr-glow: #38bdf8; }
+    .single-result.mode-days   { --sr-glow: #0ea5e9; }
+
+    .sr-number {
+      font-size: clamp(42px, 10vw, 64px);
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 10px;
+      animation: countUp 0.6s ease;
+    }
+    .single-result.mode-months .sr-number { color: #7dd3fc; }
+    .single-result.mode-days   .sr-number { color: #bae6fd; }
+    .sr-label { font-size: 16px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .sr-sub { font-size: 13px; color: var(--muted); margin-top: 10px; opacity: 0.7; }
+
+    @keyframes countUp {
+      from { transform: scale(0.7) translateY(10px); opacity: 0; }
+      to   { transform: scale(1) translateY(0);      opacity: 1; }
+    }
+
+    /* ── Extra info strip ── */
+    .info-strip {
+      margin-top: 16px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .info-strip span { display: flex; align-items: center; gap: 5px; }
+    .info-strip strong { color: var(--text); }
+
+    /* ── Error ── */
+    .error-msg {
+      color: #f87171;
+      font-size: 13px;
+      margin-top: -12px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* ── Footer ── */
+    .footer { margin-top: 20px; font-size: 12px; color: rgba(255,255,255,0.2); text-align: center; position: relative; z-index:1; }
+
+    /* ══════════════════════════════════════
+       MOBILE RESPONSIVE STYLES
+    ══════════════════════════════════════ */
+
+    /* Tablet (up to 768px) */
+    @media (max-width: 768px) {
+      body { padding: 20px 14px; justify-content: flex-start; padding-top: 32px; }
+
+      .card {
+        max-width: 100%;
+        border-radius: 24px;
+        padding: 32px 24px;
+      }
+
+      h1 { font-size: 24px; }
+      .subtitle { font-size: 13px; }
+
+      .icon-wrap {
+        width: 64px;
+        height: 64px;
+        font-size: 30px;
+        border-radius: 18px;
+      }
+
+      .mode-tabs { gap: 7px; margin-bottom: 22px; }
+      .tab { padding: 10px 6px; font-size: 12px; }
+      .tab .tab-icon { font-size: 18px; }
+
+      .simple-grid { gap: 10px; }
+      .box-value { font-size: 32px; }
+      .box-label { font-size: 11px; }
+
+      .simple-box { padding: 18px 8px; border-radius: 14px; }
+
+      .sr-number { font-size: clamp(38px, 12vw, 54px); }
+      .single-result { padding: 28px 18px; border-radius: 18px; }
+
+      .info-strip {
+        flex-direction: column;
+        gap: 6px;
+        font-size: 12px;
+        padding: 12px 14px;
+      }
+
+      .calc-btn { font-size: 16px; padding: 15px; }
+    }
+
+    /* Mobile phones (up to 480px) */
+    @media (max-width: 480px) {
+      body { padding: 16px 12px; padding-top: 24px; }
+
+      .card {
+        padding: 24px 18px;
+        border-radius: 20px;
+      }
+
+      .header { margin-bottom: 24px; }
+      h1 { font-size: 22px; }
+
+      .icon-wrap {
+        width: 58px;
+        height: 58px;
+        font-size: 26px;
+        margin-bottom: 12px;
+      }
+
+      .mode-label { font-size: 11px; margin-bottom: 8px; }
+      .mode-tabs { gap: 6px; margin-bottom: 20px; }
+      .tab { padding: 9px 4px; font-size: 11px; border-radius: 12px; }
+      .tab .tab-icon { font-size: 16px; }
+
+      .field-label { font-size: 12px; }
+      .date-input-wrap { margin-bottom: 18px; }
+      .date-input-wrap input[type="date"] {
+        font-size: 15px;
+        padding: 14px 16px;
+        border-radius: 14px;
+      }
+
+      .calc-btn {
+        font-size: 15px;
+        padding: 14px;
+        border-radius: 14px;
+        gap: 8px;
+      }
+
+      .result-area { margin-top: 24px; }
+
+      .simple-grid { gap: 8px; }
+      .simple-box { padding: 16px 6px; border-radius: 12px; }
+      .box-value { font-size: 28px; }
+      .box-label { font-size: 10px; letter-spacing: 0.04em; }
+
+      .single-result { padding: 24px 16px; border-radius: 16px; }
+      .sr-number { font-size: clamp(34px, 14vw, 48px); }
+      .sr-label { font-size: 13px; }
+      .sr-sub { font-size: 11px; }
+
+      .info-strip {
+        padding: 10px 12px;
+        font-size: 11px;
+        border-radius: 12px;
+        gap: 5px;
+      }
+
+      .footer { font-size: 11px; margin-top: 16px; }
+    }
+
+    /* Very small phones (up to 360px) */
+    @media (max-width: 360px) {
+      .card { padding: 20px 14px; }
+      h1 { font-size: 20px; }
+
+      .mode-tabs { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+      .tab { padding: 8px 3px; font-size: 10px; }
+      .tab .tab-icon { font-size: 14px; }
+
+      .box-value { font-size: 24px; }
+      .simple-box { padding: 14px 4px; }
+
+      .calc-btn { font-size: 14px; padding: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Floating particles -->
+<div class="particles" id="particles"></div>
+
+<div class="card">
+  <!-- Header -->
+  <div class="header">
+    <div class="icon-wrap">🎂</div>
+    <h1>Age Calculator</h1>
+    <p class="subtitle">Enter your date of birth to calculate your exact age</p>
+  </div>
+
+  <!-- Mode Tabs -->
+  <p class="mode-label">Display Mode</p>
+  <div class="mode-tabs">
+    <button class="tab active" id="tab-simple" onclick="setMode('simple')">
+      <span class="tab-icon">📅</span>
+      <span>Years / Months / Days</span>
+    </button>
+    <button class="tab" id="tab-months" onclick="setMode('months')">
+      <span class="tab-icon">🗓️</span>
+      <span>Total Months</span>
+    </button>
+    <button class="tab" id="tab-days" onclick="setMode('days')">
+      <span class="tab-icon">📆</span>
+      <span>Total Days</span>
+    </button>
+  </div>
+
+  <!-- Date Input -->
+  <p class="field-label">📌 Date of Birth</p>
+  <div class="date-input-wrap">
+    <input type="date" id="dob" max="" />
+  </div>
+  <p class="error-msg" id="error-msg">⚠️ Please select a valid date of birth.</p>
+
+  <!-- Button -->
+  <button class="calc-btn" onclick="calculate()">
+    <span>✨</span> Calculate Age
+  </button>
+
+  <!-- Result -->
+  <div class="result-area" id="result-area">
+
+    <!-- Simple mode -->
+    <div id="result-simple">
+      <div class="simple-grid">
+        <div class="simple-box years">
+          <div class="box-value" id="r-years">0</div>
+          <div class="box-label">Years</div>
+        </div>
+        <div class="simple-box months">
+          <div class="box-value" id="r-months">0</div>
+          <div class="box-label">Months</div>
+        </div>
+        <div class="simple-box days">
+          <div class="box-value" id="r-days">0</div>
+          <div class="box-label">Days</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Months-only mode -->
+    <div id="result-months" style="display:none">
+      <div class="single-result mode-months">
+        <div class="sr-number" id="r-total-months">0</div>
+        <div class="sr-label">Total Months</div>
+        <div class="sr-sub" id="r-months-sub"></div>
+      </div>
+    </div>
+
+    <!-- Days-only mode -->
+    <div id="result-days" style="display:none">
+      <div class="single-result mode-days">
+        <div class="sr-number" id="r-total-days">0</div>
+        <div class="sr-label">Total Days</div>
+        <div class="sr-sub" id="r-days-sub"></div>
+      </div>
+    </div>
+
+    <!-- Info strip (always shown) -->
+    <div class="info-strip">
+      <span>📅 Born: <strong id="info-born">—</strong></span>
+      <span>⏱️ Next Birthday in: <strong id="info-next">—</strong></span>
+    </div>
+
+  </div><!-- /result-area -->
+</div>
+
+<p class="footer">Made with ❤️ · Professional Age Calculator</p>
+
+<script>
+  /* ── Particles ── */
+  const colors = ['#1d6af5','#38bdf8','#0ea5e9','#60a5fa','#93c5fd','#7dd3fc'];
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 22; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 6 + 3;
+    const left = Math.random() * 100;
+    const dur  = Math.random() * 18 + 12;
+    const del  = Math.random() * 12;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${left}%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${dur}s;
+      animation-delay:${del}s;
+    `;
+    container.appendChild(p);
+  }
+
+  /* ── Set max date = today ── */
+  const todayStr = new Date().toISOString().split('T')[0];
+  document.getElementById('dob').max = todayStr;
+
+  /* ── Mode state ── */
+  let currentMode = 'simple';
+  let lastCalcDob = null;
+
+  function setMode(mode) {
+    currentMode = mode;
+    ['simple','months','days'].forEach(m => {
+      document.getElementById('tab-' + m).classList.toggle('active', m === mode);
+    });
+    if (lastCalcDob) renderResults(lastCalcDob);
+  }
+
+  /* ── Main calculation ── */
+  function calculate() {
+    const dobInput = document.getElementById('dob').value;
+    const errEl    = document.getElementById('error-msg');
+
+    if (!dobInput) { errEl.classList.add('show'); return; }
+    errEl.classList.remove('show');
+
+    const dob   = new Date(dobInput);
+    const today = new Date();
+    if (dob > today) { errEl.classList.add('show'); return; }
+
+    lastCalcDob = dob;
+    renderResults(dob);
+  }
+
+  function renderResults(dob) {
+    const today = new Date();
+
+    /* ── Years / Months / Days ── */
+    let years  = today.getFullYear() - dob.getFullYear();
+    let months = today.getMonth()    - dob.getMonth();
+    let days   = today.getDate()     - dob.getDate();
+
+    if (days < 0) {
+      months--;
+      const prevMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+      days += prevMonth.getDate();
+    }
+    if (months < 0) { years--; months += 12; }
+
+    /* ── Total months ── */
+    const totalMonths = years * 12 + months;
+
+    /* ── Total days ── */
+    const ms       = today - dob;
+    const totalDays = Math.floor(ms / (1000 * 60 * 60 * 24));
+
+    /* ── Next birthday ── */
+    let nextBday = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
+    if (nextBday <= today) nextBday.setFullYear(today.getFullYear() + 1);
+    const daysToNext = Math.ceil((nextBday - today) / (1000 * 60 * 60 * 24));
+    const nextLabel  = daysToNext === 0 ? '🎉 Today!' : `${daysToNext} days`;
+
+    /* ── Populate fields ── */
+    document.getElementById('r-years').textContent  = years;
+    document.getElementById('r-months').textContent = months;
+    document.getElementById('r-days').textContent   = days;
+
+    animateNumber('r-total-months', totalMonths);
+    document.getElementById('r-months-sub').textContent =
+      `= ${years} year${years!==1?'s':''}, ${months} month${months!==1?'s':''}, ${days} day${days!==1?'s':''}`;
+
+    animateNumber('r-total-days', totalDays);
+    document.getElementById('r-days-sub').textContent =
+      `= ${years} yr${years!==1?'s':''} · ${months} mo · ${days} day${days!==1?'s':''}`;
+
+    document.getElementById('info-born').textContent =
+      dob.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    document.getElementById('info-next').textContent = nextLabel;
+
+    /* ── Show correct panel ── */
+    document.getElementById('result-simple').style.display  = currentMode==='simple'  ? '' : 'none';
+    document.getElementById('result-months').style.display  = currentMode==='months'  ? '' : 'none';
+    document.getElementById('result-days').style.display    = currentMode==='days'    ? '' : 'none';
+
+    const area = document.getElementById('result-area');
+    area.classList.remove('show');
+    requestAnimationFrame(() => requestAnimationFrame(() => area.classList.add('show')));
+  }
+
+  /* ── Animated counter ── */
+  function animateNumber(id, target) {
+    const el    = document.getElementById(id);
+    const dur   = 700;
+    const start = performance.now();
+    function step(now) {
+      const p = Math.min((now - start) / dur, 1);
+      el.textContent = Math.floor(p * target).toLocaleString();
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = target.toLocaleString();
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ── Enter key support ── */
+  document.getElementById('dob').addEventListener('keydown', e => {
+    if (e.key === 'Enter') calculate();
+  });
+</script>
+</body>
+</html>
